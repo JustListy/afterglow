@@ -16,6 +16,7 @@ export type Profile = {
   mood: Mood
   avatarId?: string
   coverId?: string
+  backgroundId?: string
   theme: ThemeSettings
   visibility: BlockVisibility
   socials: SocialLink[]

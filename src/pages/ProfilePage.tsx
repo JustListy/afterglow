@@ -5,9 +5,11 @@ import type { ImageContext, Profile } from '../types/profile'
 
 export function ProfilePage({ profile, images, onEdit, onShare, onMusic, mode = 'local' }: {
   profile: Profile; images: ImageContext; onEdit?: () => void; onShare?: () => void;
-  onMusic?: () => void; mode?: 'local' | 'public' | 'preview'
+  onMusic?: () => void; mode?: 'local' | 'public' | 'preview' | 'connected'
 }) {
   const cover = profile.coverId ? images.get(profile.coverId) : undefined
+  const background = profile.backgroundId ? images.get(profile.backgroundId) : undefined
+  const tracks = profile.music.filter((item) => item.kind === 'track')
   const avatar = profile.avatarId ? images.get(profile.avatarId) : undefined
   const track = profile.music.find((item) => item.kind === 'track' && item.id === profile.trackOfDay)
   const albums = profile.music.filter((item) => item.kind === 'album')
@@ -26,11 +28,12 @@ export function ProfilePage({ profile, images, onEdit, onShare, onMusic, mode = 
         {cover && <img className="uploaded-cover" src={cover} alt="" />}
       </div>
       <div className="profile-info">
+        {background && <img loading="lazy" className="profile-info-background" src={background} alt="" />}
         <div className="avatar">
           {avatar ? <img src={avatar} alt="" /> : <span className="avatar-orb"><i /><b /><em /></span>}
         </div>
         <div className="profile-description">
-          {mode === 'public' ? <h1>{profile.name}</h1> : <h2>{profile.name || 'Ваше имя'}</h2>}
+          {(mode === 'public' || mode === 'connected') ? <h1>{profile.name}</h1> : <h2>{profile.name || 'Ваше имя'}</h2>}
           <p className="handle">@{profile.handle || 'username'}</p>
           {profile.bio && <p className="bio">{profile.bio}</p>}
         </div>
@@ -46,6 +49,14 @@ export function ProfilePage({ profile, images, onEdit, onShare, onMusic, mode = 
             <div className="track-text"><h3>{track.title}</h3><p>{track.artist}</p></div>
             {track.url && <a className="button play-button" href={track.url} target="_blank" rel="noreferrer"><span>Слушать</span><ArrowUpRight size={19} /></a>}
           </div> : <Empty title="Трек дня пока не выбран">{onMusic && <button className="text-button" onClick={onMusic}>Открыть коллекцию <ArrowDownRight size={16} /></button>}</Empty>}
+        </section>}
+        {mode !== 'public' && profile.visibility.track && tracks.length > 0 && <section className="content-section">
+          <div className="profile-heading"><AudioLines size={19} /><h2>Любимые треки</h2></div>
+          <ul className="artist-list">{tracks.map((item) => <li key={item.id}>
+            <Artwork seed={item.id} url={item.imageId ? images.get(item.imageId) : undefined} />
+            {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowUpRight size={15} /></a> : <span>{item.title}</span>}
+            {item.artist && <small className="muted">{item.artist}</small>}
+          </li>)}</ul>
         </section>}
         {profile.visibility.album && <section className="content-section">
           <div className="profile-heading"><Disc3 size={19} /><h2>Любимые альбомы</h2>

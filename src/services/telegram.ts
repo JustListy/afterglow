@@ -1,7 +1,8 @@
 type Insets = { top: number; right: number; bottom: number; left: number }
 type TelegramUser = { first_name?: string; last_name?: string; username?: string }
 type TelegramApp = {
-  initDataUnsafe?: { user?: TelegramUser }
+  initData?: string
+  initDataUnsafe?: { user?: TelegramUser; start_param?: string }
   platform?: string
   ready: () => void
   expand: () => void

@@ -3,14 +3,14 @@ import { readImages } from '../services/images'
 import type { Profile } from '../types/profile'
 
 export function imageIds(profile: Profile) {
-  return [...new Set([profile.coverId, profile.avatarId, ...profile.music.map((item) => item.imageId)]
+  return [...new Set([profile.coverId, profile.avatarId, profile.backgroundId, ...profile.music.map((item) => item.imageId)]
     .filter((id): id is string => Boolean(id)))]
 }
 
 export function useImages(profile: Profile | undefined, onFailure: (message: string) => void) {
   const [urls, setUrls] = useState<ReadonlyMap<string, string>>(new Map())
-  const key = profile ? imageIds(profile).sort().join(',') : ''
-  const ids = useMemo(() => key ? key.split(',') : [], [key])
+  const key = profile ? JSON.stringify(imageIds(profile).sort()) : ''
+  const ids = useMemo(() => key ? JSON.parse(key) as string[] : [], [key])
 
   useEffect(() => {
     let active = true

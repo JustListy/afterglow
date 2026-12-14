@@ -1,12 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-export type Page = 'home' | 'music' | 'editor'
-export const paths: Record<Page, string> = { home: '#/', music: '#/music', editor: '#/editor' }
+export type Page = 'home' | 'music' | 'editor' | 'account' | 'discover'
+export const paths: Record<Page, string> = { home: '#/', music: '#/music', editor: '#/editor', account: '#/account', discover: '#/discover' }
 
-export function useRoute() {
+export function useRoute(beforeHistoryNavigation?: () => boolean) {
   const [hash, setHash] = useState(window.location.hash)
+  const latestHash = useRef(hash)
+  const beforeNavigation = useRef(beforeHistoryNavigation)
+  beforeNavigation.current = beforeHistoryNavigation
   useEffect(() => {
-    const update = () => setHash(window.location.hash)
+    const update = () => {
+      const next = window.location.hash
+      if (next === latestHash.current) return
+      if (beforeNavigation.current && !beforeNavigation.current()) {
+        const restore = latestHash.current || paths.home
+        window.history.pushState({ afterglowBack: true }, '', restore)
+        latestHash.current = restore
+        setHash(restore)
+        return
+      }
+      latestHash.current = next
+      setHash(next)
+    }
     window.addEventListener('hashchange', update)
     window.addEventListener('popstate', update)
     return () => {
@@ -15,18 +30,20 @@ export function useRoute() {
     }
   }, [])
   const publicMode = /^#\/profile(?:\/|$)/.test(hash)
-  const page = hash === paths.music ? 'music' : hash === paths.editor ? 'editor' : 'home'
+  const page = (Object.keys(paths) as Page[]).find((entry) => paths[entry] === hash) ?? 'home'
 
-  function navigate(next: Page, replace = false) {
-    if (window.location.hash === paths[next]) return
+  function open(nextHash: string, replace = false) {
+    if (window.location.hash === nextHash) return
     const method = replace ? 'replaceState' : 'pushState'
-    window.history[method]({ afterglowBack: !replace }, '', paths[next])
-    setHash(paths[next])
+    window.history[method]({ afterglowBack: !replace }, '', nextHash)
+    latestHash.current = nextHash
+    setHash(nextHash)
   }
+  function navigate(next: Page, replace = false) { open(paths[next], replace) }
   function back() {
     if (window.history.state?.afterglowBack) window.history.back()
     else navigate('home', true)
   }
 
-  return { hash, page, publicMode, navigate, back }
+  return { hash, page, publicMode, navigate, open, back }
 }

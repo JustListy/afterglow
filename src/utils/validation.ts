@@ -9,3 +9,10 @@ export function httpsUrl(input: unknown): string | undefined {
 }
 
 export const validHandle = (input: string) => /^[a-z\d_]{3,24}$/i.test(input)
+
+const reservedHandles = new Set([
+  'admin', 'settings', 'profile', 'api', 'login', 'logout', 'register', 'discover', 'afterglow',
+  'home', 'editor', 'music', 'account', 'onboarding', 'search', 'support', 'help', 'auth', 'public', 'storage',
+])
+export const validCloudHandle = (name: string) => /^[a-z0-9_-]{3,24}$/i.test(name) && !reservedHandles.has(name.toLowerCase())
+export const validHandleFormat = (name: string) => /^[a-z0-9_-]{3,24}$/i.test(name)

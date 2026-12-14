@@ -1,0 +1,14 @@
+project_id = "afterglow"
+
+[auth]
+site_url = "http://127.0.0.1:5173/afterglow/"
+enable_signup = false
+
+[functions.telegram-session]
+verify_jwt = false
+
+[functions.profile-media]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

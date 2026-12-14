@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { demoProfile } from '../features/profile/defaults'
 import { isHex } from '../themes/themes'
 import { moodOptions, musicKinds, themeNames, type Profile } from '../types/profile'
-import { httpsUrl, limits, validHandle } from '../utils/validation'
+import { httpsUrl, limits, validHandleFormat } from '../utils/validation'
 
 const id = z.string().min(1).max(100)
 const url = z.string().transform((value, context) => {
@@ -19,7 +19,7 @@ const musicSchema = z.object({
 const socialSchema = z.object({ id, label: z.string().min(1).max(limits.label), url })
 const profileShape = {
   name: z.string().trim().min(1).max(limits.name),
-  handle: z.string().refine(validHandle),
+  handle: z.string().refine(validHandleFormat),
   bio: z.string().max(limits.bio),
   mood: z.enum(moodOptions),
   theme: z.object({ name: z.enum(themeNames), accent: z.string().refine(isHex).optional(), background: z.string().refine(isHex).optional() }),
@@ -34,7 +34,7 @@ const normalizeProfile = (profile: Profile): Profile => ({
 
 export const profileSchema = z.object({
   ...profileShape,
-  avatarId: id.optional(), coverId: id.optional(),
+  avatarId: id.optional(), coverId: id.optional(), backgroundId: id.optional(),
   socials: z.array(socialSchema).max(limits.socials),
   music: z.array(musicSchema).max(limits.music),
 }).transform(normalizeProfile)
