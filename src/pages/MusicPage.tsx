@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, Disc3, Headphones, Music2, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Disc3, Headphones, Music2, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react'
 import { Artwork } from '../components/Artwork'
 import { Dialog } from '../components/Dialog'
 import { Empty } from '../components/Empty'
@@ -10,10 +10,11 @@ import { limits } from '../utils/validation'
 const icons = { track: Music2, album: Disc3, artist: UserRound }
 type Props = {
   profile: Profile; images: ImageContext; onSave: (profile: Profile, images?: ReadonlyMap<string, Blob>) => Promise<void>
+  reorder?: boolean
   notify: (message: string, error?: boolean) => void
 }
 
-export function MusicPage({ profile, images, onSave, notify }: Props) {
+export function MusicPage({ profile, images, onSave, notify, reorder = false }: Props) {
   const [kind, setKind] = useState<Kind>('track')
   const [editing, setEditing] = useState<{ kind: Kind; item?: MusicItem }>()
   const [deleting, setDeleting] = useState<MusicItem>()
@@ -37,6 +38,16 @@ export function MusicPage({ profile, images, onSave, notify }: Props) {
     }
   }
 
+  function move(item: MusicItem, offset: number) {
+    const neighbor = items[items.indexOf(item) + offset]
+    if (!neighbor) return
+    const music = [...profile.music]
+    const from = music.indexOf(item)
+    const to = music.indexOf(neighbor)
+    ;[music[from], music[to]] = [music[to], music[from]]
+    void work({ ...profile, music }, 'Порядок сохранён.')
+  }
+
   return <>
     <div className="page-intro"><div><p className="eyebrow"><Headphones size={15} /> Моя коллекция</p><h1>Музыка</h1><p>Соберите то, что хочется переслушивать.</p></div>
       <button className="button primary" disabled={limitReached || busy} onClick={() => setEditing({ kind })}><Plus size={18} /> {labels[kind].add}</button>
@@ -49,12 +60,16 @@ export function MusicPage({ profile, images, onSave, notify }: Props) {
     </nav>
     {limitReached && <p className="muted" role="status">В коллекции может быть не более {limits.music} записей.</p>}
     {items.length ? <ul className="collection-list">
-      {items.map((item) => <li className="collection-row" key={item.id}>
+      {items.map((item, index) => <li className="collection-row" key={item.id}>
         <Artwork seed={item.id} url={item.imageId ? images.get(item.imageId) : undefined} />
         <div className="collection-title"><h2>{item.title}</h2>{item.artist && <p>{item.artist}</p>}
           {profile.trackOfDay === item.id && <small><Star size={12} /> Трек дня</small>}
         </div>
         <div className="collection-tools">
+          {reorder && <>
+            <button className="icon-button" disabled={busy || index === 0} type="button" aria-label={`Поднять: ${item.title}`} onClick={() => move(item, -1)}><ArrowUp size={16} /></button>
+            <button className="icon-button" disabled={busy || index === items.length - 1} type="button" aria-label={`Опустить: ${item.title}`} onClick={() => move(item, 1)}><ArrowDown size={16} /></button>
+          </>}
           {item.url && <a className="icon-button" aria-label={`Открыть ссылку: ${item.title}`} title="Открыть ссылку" href={item.url} target="_blank" rel="noreferrer"><ArrowUpRight size={18} /></a>}
           {item.kind === 'track' && <button className="icon-button" disabled={busy} type="button" title="Трек дня"
             aria-label={`Трек дня: ${item.title}`} aria-pressed={profile.trackOfDay === item.id}

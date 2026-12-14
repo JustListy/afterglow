@@ -7,7 +7,7 @@ export default tseslint.config(
   { ignores: ['dist', 'coverage'] },
   js.configs.recommended,
   tseslint.configs.recommended,
-  { files: ['tests/browser.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['tests/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   {
     files: ['src/**/*.{ts,tsx}', 'tests/**/*.ts'],
     languageOptions: { globals: globals.browser },
