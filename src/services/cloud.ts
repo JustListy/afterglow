@@ -29,6 +29,14 @@ const titles = {
   invalid_telegram_launch: 'Данные запуска истекли или недоступны. Откройте Afterglow заново из Telegram.',
   launch_already_used: 'Этот запуск уже использован. Закройте Mini App и откройте его заново.',
   rate_limited: 'Слишком много попыток. Подождите минуту и откройте Mini App заново.',
+  duplicate_music: 'Эта запись уже есть в коллекции.',
+  music_rate: 'Слишком много запросов к каталогу. Попробуйте позже.',
+  music_unavailable: 'Музыкальный каталог временно недоступен.',
+  music_missing: 'Эта запись больше недоступна в каталоге.',
+  invalid_moment: 'Добавьте трек и текст или фото, затем попробуйте снова.',
+  invalid_track: 'Проверьте название, исполнителя и HTTPS-ссылку на трек.',
+  moment_conflict: 'Момент изменился на другом устройстве. Обновите стену.',
+  moment_rate: 'Подождите минуту перед публикацией следующего момента.',
   image_quota: 'Достигнут лимит загруженных изображений.',
   invalid_image: 'Поддерживаются корректные JPEG, PNG и WebP в пределах лимита.',
   account_unavailable: 'Аккаунт недоступен.',
@@ -43,14 +51,14 @@ function userError(code: string, fallback = 'Не удалось связать�
   return new Error(titles[code] ?? fallback)
 }
 
-async function invoke<T>(name: string, body: Record<string, unknown>) {
-  const { data, error } = await client().functions.invoke<T>(name, { body })
+export async function invoke<T>(name: string, body: Record<string, unknown>, signal?: AbortSignal) {
+  const { data, error } = await client().functions.invoke<T>(name, { body, signal })
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const result = await error.context.json().catch(() => undefined)
-      throw userError(result?.error)
+      throw userError(result?.error, name === 'music-search' ? titles.music_unavailable : undefined)
     }
-    throw userError('')
+    throw userError('', name === 'music-search' ? titles.music_unavailable : undefined)
   }
   return data
 }

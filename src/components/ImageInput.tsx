@@ -13,8 +13,8 @@ export function useBlobUrl(blob: Blob | undefined) {
   return blob ? url : undefined
 }
 
-export function ImageInput({ label, url, present, maxDimension = 720, onChange, onBusy }: {
-  label: string; url?: string; present: boolean; maxDimension?: number;
+export function ImageInput({ label, url, present, maxDimension = 720, acceptAvif = true, disabled = false, onChange, onBusy }: {
+  label: string; url?: string; present: boolean; maxDimension?: number; acceptAvif?: boolean; disabled?: boolean;
   onChange: (image: Blob | null) => void; onBusy: (busy: boolean) => void
 }) {
   const id = useId()
@@ -27,13 +27,17 @@ export function ImageInput({ label, url, present, maxDimension = 720, onChange, 
     </div>
     <div className="image-input-main">
       <label htmlFor={id} className="field-label">{label}</label>
-      <input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif"
-        disabled={busy} aria-describedby={error ? `${id}-error` : undefined}
+      <input id={id} type="file" accept={`image/jpeg,image/png,image/webp${acceptAvif ? ',image/avif' : ''}`}
+        disabled={busy || disabled} aria-describedby={error ? `${id}-error` : undefined}
         onChange={async (event) => {
           const input = event.currentTarget
           const file = input.files?.[0]
           if (!file) return
           setError('')
+          if (!acceptAvif && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            setError('Выберите JPEG, PNG или WebP.')
+            return
+          }
           setBusy(true)
           onBusy(true)
           try {
@@ -49,7 +53,7 @@ export function ImageInput({ label, url, present, maxDimension = 720, onChange, 
       {busy && <small role="status">Подготавливаем изображение…</small>}
       {error && <small className="error-text" role="alert" id={`${id}-error`}>{error}</small>}
     </div>
-    {present && <button type="button" className="icon-button" disabled={busy}
+    {present && <button type="button" className="icon-button" disabled={busy || disabled}
       aria-label={`Убрать изображение: ${label}`} onClick={() => { setError(''); onChange(null) }}><Trash2 size={17} /></button>}
   </div>
 }

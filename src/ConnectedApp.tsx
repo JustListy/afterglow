@@ -1,3 +1,4 @@
+import { Wall } from './features/moments/Wall'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { AudioLines, Search, Settings, SlidersHorizontal, Sparkle, UserRound } from 'lucide-react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
@@ -54,6 +55,7 @@ export function ConnectedApp() {
   currentRoute.current = route
   const reducedMotion = useReducedMotion()
   const [connected, setConnected] = useState<Connection>('loading')
+  const [signedAccount, setSignedAccount] = useState<string>()
   const [record, setRecord] = useState<CloudProfile>()
   const [publicResult, setPublicState] = useState<{ handle: string; result: PublicState }>()
   const [online, setOnline] = useState(navigator.onLine)
@@ -76,7 +78,12 @@ export function ConnectedApp() {
   currentRecord.current = record
   const { hash, page, publicMode } = route
   const snapshot = publicMode && hash.includes('~') ? decodeSnapshot(hash) : undefined
-  const handle = publicMode && !hash.includes('~') ? /^#\/profile\/([a-z0-9_-]{3,24})$/i.exec(hash)?.[1]?.toLowerCase() : undefined
+  const publicRoute = !hash.includes('~') ? /^#\/profile\/([a-z0-9_-]{3,24})(?:\/(wall|music))?$/i.exec(hash) : null
+  const handle = publicRoute?.[1]?.toLowerCase()
+  const postRoute = /^#\/post(?:\/|$)/.test(hash)
+  const postId = postRoute ? hash.slice('#/post/'.length).toLowerCase() : undefined
+  const section = publicRoute?.[2] ?? (hash === '#/wall' ? 'wall' : page === 'music' ? 'music' : 'overview')
+  const profileSection = section === 'wall' || section === 'music' ? section : 'overview'
   const publicState = handle && publicResult?.handle === handle ? publicResult.result : undefined
   const profile = record?.profile
   const publicProfile = publicState?.status === 'ok' ? publicState.profile : undefined
@@ -136,11 +143,12 @@ export function ConnectedApp() {
     setConnected('loading')
     async function connect() {
       try {
-        await authenticateTelegram(telegram()?.initData ?? '')
+        const session = await authenticateTelegram(telegram()?.initData ?? '')
         const previous = await loadMine()
         if (!active) return
         readyOnce.current = true
         if (previous === 'deleting') { setConnected('deleting'); return }
+        setSignedAccount(session.user.id)
         setRecord(previous)
         setConnected('ready')
         if (legacy && !previous) setImportOpen(true)
@@ -157,7 +165,7 @@ export function ConnectedApp() {
     const subscription = onSessionChange((session) => {
       if (!session && readyOnce.current) {
         readyOnce.current = false
-        setConnected('signed-out'); setRecord(undefined); setImages(noImages)
+        setConnected('signed-out'); setSignedAccount(undefined); setRecord(undefined); setImages(noImages)
       }
     })
     return () => subscription?.unsubscribe()
@@ -200,12 +208,12 @@ export function ConnectedApp() {
   useEffect(() => {
     const back = telegramReady ? telegram()?.BackButton : undefined
     if (!back) return
-    const visible = publicMode || page !== 'home' || Boolean(sharing || preview || importOpen || deletionOpen)
+    const visible = publicMode || section === 'wall' || page !== 'home' || Boolean(sharing || preview || importOpen || deletionOpen)
     if (!visible) { back.hide(); return }
     const action = () => backAction.current()
     back.onClick(action); back.show()
     return () => { back.offClick(action); back.hide() }
-  }, [telegramReady, page, publicMode, sharing, preview, importOpen, deletionOpen])
+  }, [telegramReady, page, section, publicMode, sharing, preview, importOpen, deletionOpen])
 
   function refreshImage(event: MouseEvent | React.SyntheticEvent) {
     if (!(event.target instanceof HTMLImageElement) || !mediaKey || Date.now() - lastMediaAttempt.current < 85000) return
@@ -244,7 +252,7 @@ export function ConnectedApp() {
   }
   function signedOut() {
     readyOnce.current = false
-    setRecord(undefined); setConnected('signed-out'); setDeletionOpen(false); setNotice('')
+    setRecord(undefined); setSignedAccount(undefined); setConnected('signed-out'); setDeletionOpen(false); setNotice('')
     route.navigate('home')
   }
   function shareOwn() {
@@ -254,6 +262,21 @@ export function ConnectedApp() {
 
   const owner = connected === 'ready' && Boolean(record)
   const navigationItems = owner ? navigation : navigation.filter((entry) => entry.page === 'discover')
+  const author = owner && record && signedAccount ? {
+    profile: record.profile, avatar: record.profile.avatarId ? images.get(record.profile.avatarId) : undefined,
+    isPublic: record.isPublic, account: signedAccount,
+  } : undefined
+  const tabs = (visitor?: string) => <nav className="segments profile-tabs" aria-label="Разделы профиля">
+    {([['overview', 'Обзор'], ['wall', 'Стена'], ['music', 'Музыка']] as const).map(([id, label]) => {
+      const path = visitor ? `#/profile/${visitor}${id === 'overview' ? '' : `/${id}`}`
+        : id === 'overview' ? '#/' : `#/${id}`
+      return <a key={id} href={path} aria-current={profileSection === id ? 'page' : undefined} onClick={(event) => {
+        if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+        event.preventDefault()
+        if (allowLeave()) route.open(path)
+      }}>{label}</a>
+    })}
+  </nav>
   const sharedMissing = snapshot ? false : !handle || publicState?.status === 'missing'
 
   return <MotionConfig reducedMotion="user"><div className="app connected-app" style={themeStyle(settings)} onErrorCapture={refreshImage}>
@@ -267,13 +290,15 @@ export function ConnectedApp() {
     </div></header>
     <main className="site-main">
       {!online && <p className="public-banner" role="status">Нет подключения. Подключитесь к интернету, чтобы загрузить или сохранить данные.</p>}
-      <motion.div key={publicMode ? hash : page} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
-        {publicMode ? <>
+      <motion.div key={hash || page} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
+        {postRoute ? <Wall id={postId || 'invalid'} author={author} open={route.open} notify={setNotice} viewer={owner} />
+          : publicMode ? <>
           {snapshot && <ProfilePage profile={snapshot} images={noImages} mode="public" />}
           {!snapshot && handle && (!publicState || publicState.status === 'loading') && <Waiting>Загружаем профиль…</Waiting>}
           {!snapshot && publicProfile && <>
             <div className="actions connected-share"><button className="button secondary" onClick={() => setSharing(publicProfile.handle)}>Поделиться профилем</button></div>
-            <ProfilePage profile={publicProfile} images={images} mode="connected" />
+            <ProfilePage profile={publicProfile} images={images} mode="connected" tabs={tabs(handle)}
+              section={profileSection} wall={<Wall handle={handle} open={route.open} notify={setNotice} viewer={owner} />} />
           </>}
           {sharedMissing && <section className="editor-card"><h1>Профиль не найден</h1><p>Проверьте адрес или найдите профиль в поиске.</p></section>}
           {publicState?.status === 'private' && <section className="editor-card"><h1>Профиль закрыт</h1><p>Владелец ограничил доступ к странице.</p></section>}
@@ -303,8 +328,11 @@ export function ConnectedApp() {
               }} />
           </>}
           {record && owner && <>
-            {page === 'home' && <ProfilePage profile={record.profile} images={images} onEdit={() => go('editor')} onShare={shareOwn} onMusic={() => go('music')} />}
-            {page === 'music' && <MusicPage profile={record.profile} images={images} reorder onSave={save} notify={setNotice} />}
+            {page === 'home' && <ProfilePage profile={record.profile} images={images} onEdit={() => go('editor')} onShare={shareOwn}
+              onMusic={() => go('music')} onFeatured={() => route.open('#/music?featured')} tabs={tabs()} section={profileSection}
+              wall={<Wall author={author} open={route.open} notify={setNotice} viewer={owner} />} />}
+            {page === 'music' && <>{tabs()}<MusicPage profile={record.profile} images={images} reorder onSave={save} notify={setNotice}
+              account={signedAccount} startFeatured={hash.endsWith('?featured')} /></>}
             {page === 'editor' && <EditorPage key={record.revision} profile={record.profile} images={images} checkHandle={usernameAvailable}
               onDirty={dirtyUpdate} preview={preview} onPreview={setPreview} onSave={async (next, uploads) => {
                 await save(next, uploads); dirty.current = false; setNotice('Профиль сохранён.'); route.navigate('home')
