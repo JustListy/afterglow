@@ -42,7 +42,9 @@ create unique index afterglow_collection_catalog on public.music_items(user_id,c
 
 alter table public.posts enable row level security;
 alter table public.music_catalog enable row level security;
-revoke all on public.posts, public.music_catalog from public, anon, authenticated;
+revoke all on public.posts, public.music_catalog from public, anon, authenticated, service_role;
+grant select on public.posts to service_role;
+grant select, insert, update on public.music_catalog to service_role;
 
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('afterglow-moments','afterglow-moments',false,5242880,array['image/jpeg','image/png','image/webp']);
