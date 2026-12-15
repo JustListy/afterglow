@@ -6,6 +6,7 @@ type TelegramApp = {
   platform?: string
   ready: () => void
   expand: () => void
+  openLink?: (url: string) => void
   isVersionAtLeast?: (version: string) => boolean
   setHeaderColor?: (color: string) => void
   setBackgroundColor?: (color: string) => void
@@ -76,4 +77,15 @@ export function telegramColors(color: string) {
   if (api.isVersionAtLeast?.('6.9')) api.setHeaderColor?.(color)
   if (api.isVersionAtLeast?.('6.1')) api.setBackgroundColor?.(color)
   if (api.isVersionAtLeast?.('7.10')) api.setBottomBarColor?.(color)
+}
+
+export function openMusicLink(event: { preventDefault(): void }, value: string) {
+  const open = telegram()
+  if (!open?.openLink) return
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || url.username || url.password) return
+    open.openLink(url.href)
+    event.preventDefault()
+  } catch { /* Fall back to the browser link. */ }
 }

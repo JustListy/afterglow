@@ -12,3 +12,9 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+[functions.music-search]
+verify_jwt = false
+
+[functions.post-media]
+verify_jwt = false

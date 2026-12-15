@@ -14,7 +14,7 @@ do $$
 declare payload jsonb := '{
   "name":"Test One","handle":"test-one","bio":"Visibility test","mood":"Спокойствие",
   "theme":{"name":"Void"},"visibility":{"track":false,"album":true,"artist":false},"socials":[],
-  "music":[{"id":"x","kind":"track","title":"Private track"},{"id":"y","kind":"album","title":"Published album"}],
+  "music":[{"id":"x","kind":"track","title":"Private track","artist":"Example","url":"https://example.org/private-track"},{"id":"y","kind":"album","title":"Published album"}],
   "trackOfDay":"x"}';
 begin
   if public.afterglow_save_profile(payload,0,true,true)->>'revision' <> '1' then

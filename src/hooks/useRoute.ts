@@ -29,8 +29,8 @@ export function useRoute(beforeHistoryNavigation?: () => boolean) {
       window.removeEventListener('popstate', update)
     }
   }, [])
-  const publicMode = /^#\/profile(?:\/|$)/.test(hash)
-  const page = (Object.keys(paths) as Page[]).find((entry) => paths[entry] === hash) ?? 'home'
+  const publicMode = /^#\/(?:profile|post)(?:\/|$)/.test(hash)
+  const page = (Object.keys(paths) as Page[]).find((entry) => paths[entry] === hash.split('?')[0]) ?? 'home'
 
   function open(nextHash: string, replace = false) {
     if (window.location.hash === nextHash) return

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { demoProfile } from '../features/profile/defaults'
 import { isHex } from '../themes/themes'
 import { moodOptions, musicKinds, themeNames, type Profile } from '../types/profile'
+import { catalogSchema } from '../types/music'
 import { httpsUrl, limits, validHandleFormat } from '../utils/validation'
 
 const id = z.string().min(1).max(100)
@@ -14,7 +15,7 @@ const url = z.string().transform((value, context) => {
 
 const musicSchema = z.object({
   id, kind: z.enum(musicKinds), title: z.string().min(1).max(limits.title),
-  artist: z.string().max(limits.artist).optional(), url: url.optional(), imageId: id.optional(),
+  artist: z.string().max(limits.artist).optional(), url: url.optional(), imageId: id.optional(), catalog: catalogSchema.optional(),
 })
 const socialSchema = z.object({ id, label: z.string().min(1).max(limits.label), url })
 const profileShape = {
