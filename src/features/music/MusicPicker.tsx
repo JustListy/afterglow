@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
+import { GlassSkeleton } from '../../components/GlassSkeleton'
+import { feedback } from '../../services/telegram'
 import { Dialog } from '../../components/Dialog'
 import { Empty } from '../../components/Empty'
 import { musicService } from '../../services/music'
@@ -74,6 +76,7 @@ export function MusicPicker({ start = 'track', allKinds, collection, account, on
     try {
       const selected = choice.catalog ? { catalog: await musicService.pin(choice.catalog) } : choice
       await onChoose(selected)
+      feedback()
       onClose()
     } catch (error) { setChooseError(error instanceof Error ? error.message : 'Запись не удалось выбрать.') }
     finally { setBusy(false) }
@@ -104,7 +107,7 @@ export function MusicPicker({ start = 'track', allKinds, collection, account, on
             onClick={() => { setHistory([]); saveRecent(historyKey, []) }}>Очистить</button></div>
           <div className="actions">{history.map((entry) => <button type="button" key={entry} className="button secondary" onClick={() => setQuery(entry)}>{entry}</button>)}</div>
         </div>}
-        {term.length >= minQuery && !result && <p className="muted" role="status">Ищем музыку…</p>}
+        {term.length >= minQuery && !result && <div className="glass-search-loading"><p className="muted" role="status">Ищем музыку…</p><GlassSkeleton /></div>}
         {result?.error && <div role="alert"><p className="error-text">{result.error}</p>
           <button type="button" className="button secondary" onClick={() => setAttempt((value) => value + 1)}>Повторить поиск</button></div>}
         {result?.items?.length === 0 && <Empty title="Ничего не найдено. Попробуй другое название" />}

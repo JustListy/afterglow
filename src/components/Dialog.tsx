@@ -6,21 +6,40 @@ export function Dialog({ title, children, onClose, busy = false }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const closing = useRef(false)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const latestClose = useRef(onClose)
+  latestClose.current = onClose
+
+  function requestClose() {
+    if (busy || closing.current) return
+    closing.current = true
+    const dialog = ref.current
+    if (!dialog || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      latestClose.current()
+      return
+    }
+    dialog.setAttribute('data-closing', '')
+    closeTimer.current = window.setTimeout(() => latestClose.current(), 145)
+  }
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
-    return () => dialog?.close()
+    return () => {
+      window.clearTimeout(closeTimer.current)
+      dialog?.close()
+    }
   }, [])
 
   return <dialog ref={ref} aria-labelledby={titleId} className="dialog" onCancel={(event) => {
     event.preventDefault()
-    if (!busy) onClose()
+    requestClose()
   }} onClick={(event) => {
-    if (!busy && event.target === event.currentTarget) onClose()
+    if (event.target === event.currentTarget) requestClose()
   }}>
     <div className="dialog-body">
       <div className="section-heading"><h2 id={titleId}>{title}</h2>
-        <button type="button" className="icon-button" aria-label="Закрыть" onClick={onClose} disabled={busy}><X size={19} /></button>
+        <button type="button" className="icon-button" aria-label="Закрыть" onClick={requestClose} disabled={busy}><X size={19} /></button>
       </div>
       {children}
     </div>

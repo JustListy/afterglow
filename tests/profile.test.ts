@@ -45,6 +45,30 @@ describe('темы профиля', () => {
     expect(new Set(styles.map((style) => Reflect.get(style, '--accent'))).size).toBe(4)
   })
 
+  it('сохраняет контраст текста на светлых и тёмных гранях стеклянной кнопки', () => {
+    const relative = (hex: string) => [1, 3, 5].map((offset) => {
+      const shade = parseInt(hex.slice(offset, offset + 2), 16) / 255
+      return shade <= .04045 ? shade / 12.92 : ((shade + .055) / 1.055) ** 2.4
+    }).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0)
+    const mix = (from: string, channel: number, alpha: number) => '#' + [1, 3, 5].map((offset) => (
+      Math.round(parseInt(from.slice(offset, offset + 2), 16) * (1 - alpha) + channel * alpha).toString(16).padStart(2, '0')
+    )).join('')
+    for (const name of Object.keys(themes) as (keyof typeof themes)[]) {
+      for (const accent of [themes[name].accent, '#777777', '#757575', '#000000', '#FFFFFF']) {
+        for (const background of [themes[name].background, '#FFFFFF']) {
+          const style = themeStyle({ name, accent, background })
+          const fill = String(Reflect.get(style, '--glass-accent'))
+          const ink = String(Reflect.get(style, '--glass-accent-ink'))
+          for (const edge of [mix(fill, 255, .14), mix(fill, 0, .06)]) {
+            const [low, high] = [relative(edge), relative(ink)].sort((a, b) => a - b)
+            expect((high + .05) / (low + .05)).toBeGreaterThanOrEqual(4.5)
+          }
+          expect(Reflect.get(style, '--accent')).toBe(accent)
+        }
+      }
+    }
+  })
+
   it('применяет собственные цвета и подбирает читаемый текст', () => {
     expect(themeStyle({ name: 'Phantom', accent: '#ffffff', background: '#000000' })).toMatchObject({
       '--accent': '#ffffff', '--background': '#000000', '--accent-ink': '#000000', '--page-ink': '#FFFFFF',

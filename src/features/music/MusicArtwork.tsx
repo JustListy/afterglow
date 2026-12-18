@@ -14,7 +14,38 @@ export function AppleStoreLink({ href }: { href: string }) {
   </a>
 }
 
-export function MusicArtwork({ item, offer = false }: { item: CatalogItem | MusicResult; offer?: boolean }) {
+function artworkTone(image: HTMLImageElement): string | undefined {
+  // Already loaded images only. A cross-origin image may render normally but
+  // canvas access is restricted; in that case keep the active theme accent.
+  try {
+    const source = new URL(image.currentSrc, window.location.href)
+    if (source.origin !== window.location.origin && source.protocol !== 'data:' && !image.crossOrigin) return undefined
+    const sample = document.createElement('canvas')
+    sample.width = 6
+    sample.height = 6
+    const context = sample.getContext('2d', { willReadFrequently: true })
+    if (!context) return
+    context.drawImage(image, 0, 0, 6, 6)
+    const pixels = context.getImageData(0, 0, 6, 6).data
+    const colors = new Map<string, { count: number; red: number; green: number; blue: number }>()
+    for (let index = 0; index < pixels.length; index += 4) {
+      const [red, green, blue, alpha] = pixels.subarray(index, index + 4)
+      if (alpha < 200 || Math.max(red, green, blue) < 20) continue
+      const bucket = [red, green, blue].map((channel) => Math.floor(channel / 64)).join(':')
+      const entry = colors.get(bucket) ?? { count: 0, red: 0, green: 0, blue: 0 }
+      entry.count += 1; entry.red += red; entry.green += green; entry.blue += blue
+      colors.set(bucket, entry)
+    }
+    const dominant = [...colors.values()].sort((a, b) => b.count - a.count)[0]
+    if (!dominant) return
+    const values = [dominant.red, dominant.green, dominant.blue].map((channel) => Math.round(channel / dominant.count))
+    return `rgb(${values.join(' ')})`
+  } catch { return undefined }
+}
+
+export function MusicArtwork({ item, offer = false, onTone }: {
+  item: CatalogItem | MusicResult; offer?: boolean; onTone?: (tone: string | undefined) => void
+}) {
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [visible, setVisible] = useState(false)
   const [lookup, setLookup] = useState<{ key: string; url?: string }>()
@@ -62,7 +93,10 @@ export function MusicArtwork({ item, offer = false }: { item: CatalogItem | Musi
     <div className={`music-artwork-frame${url && loaded !== url && broken !== url ? ' artwork-loading' : ''}`}>
       <Icon size={22} aria-hidden="true" />
       {url && visible && broken !== url && <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
-        onLoad={() => setLoaded(url)} onError={() => setBroken(url)} data-loaded={loaded === url} />}
+        onLoad={(event) => {
+          setLoaded(url)
+          if (onTone) onTone(artworkTone(event.currentTarget))
+        }} onError={() => { setBroken(url); onTone?.(undefined) }} data-loaded={loaded === url} />}
     </div>
     {credit && url && loaded === url && <div className="artwork-credit">
       <a href={credit.file} target="_blank" rel="noreferrer">{credit.credit || 'Wikimedia Commons'}</a>

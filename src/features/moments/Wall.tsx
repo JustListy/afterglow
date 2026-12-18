@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpRight, AudioLines, Ellipsis, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Artwork } from '../../components/Artwork'
 import { Dialog } from '../../components/Dialog'
@@ -19,8 +19,11 @@ type Notify = (message: string) => void
 
 function TrackCard({ track, preview = false }: { track: CatalogItem; preview?: boolean }) {
   const offer = track.provider === 'itunes' && !preview
-  return <div className="moment-track">
-    <MusicArtwork item={track} offer={offer} />
+  const identity = `${track.provider}:${track.externalId}`
+  const [artworkColor, setArtworkColor] = useState<{ identity: string; tone?: string }>()
+  const tone = artworkColor?.identity === identity ? artworkColor.tone : undefined
+  return <div className="moment-track" style={tone ? { '--artwork-tone': tone } as CSSProperties : undefined}>
+    <MusicArtwork item={track} offer={offer} onTone={offer ? (color) => setArtworkColor({ identity, tone: color }) : undefined} />
     <div className="music-result-meta"><strong>{track.title}</strong>
       <span>{[track.artist, track.album].filter(Boolean).join(' · ')}</span>
       {track.provider === 'manual' && <small>Добавлено вручную</small>}

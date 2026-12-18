@@ -11,20 +11,48 @@ export const themes = {
 export const isHex = (value: unknown): value is string =>
   typeof value === 'string' && /^#[\da-f]{6}$/i.test(value)
 
-export function readableInk(hex: string) {
+function luminance(hex: string) {
   const [red, green, blue] = [1, 3, 5].map((offset) => {
     const shade = parseInt(hex.slice(offset, offset + 2), 16) / 255
     return shade <= 0.04045 ? shade / 12.92 : ((shade + 0.055) / 1.055) ** 2.4
   })
-  return red * 0.2126 + green * 0.7152 + blue * 0.0722 > 0.179 ? '#000000' : '#FFFFFF'
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722
+}
+
+export function readableInk(hex: string) {
+  return luminance(hex) > 0.179 ? '#000000' : '#FFFFFF'
+}
+
+function mixHex(from: string, to: string, amount: number) {
+  const channels = [1, 3, 5].map((offset) => {
+    const a = parseInt(from.slice(offset, offset + 2), 16)
+    const b = parseInt(to.slice(offset, offset + 2), 16)
+    return Math.round(a * (1 - amount) + b * amount).toString(16).padStart(2, '0')
+  })
+  return '#' + channels.join('')
+}
+
+function readableGlassAccent(accent: string, background: string) {
+  // Match the brightest/darkest parts of the primary control's CSS reflection.
+  let fill = mixHex(accent, background, .11)
+  const ink = readableInk(fill)
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const edge = ink === '#000000' ? mixHex(fill, '#000000', .06) : mixHex(fill, '#ffffff', .14)
+    const contrast = ink === '#000000' ? (luminance(edge) + .05) / .05 : 1.05 / (luminance(edge) + .05)
+    if (contrast >= 4.5) break
+    fill = mixHex(fill, ink === '#000000' ? '#ffffff' : '#000000', .07)
+  }
+  return { fill, ink }
 }
 
 export function themeStyle(settings: ThemeSettings): CSSProperties {
   const palette = themes[settings.name]
   const accent = isHex(settings.accent) ? settings.accent : palette.accent
   const background = isHex(settings.background) ? settings.background : palette.background
+  const glassAccent = readableGlassAccent(accent, background)
+  const glassFocus = mixHex(accent, palette.text, readableInk(accent) === '#FFFFFF' ? .62 : .28)
   return Object.fromEntries(
-    Object.entries({ ...palette, accent, background, 'accent-ink': readableInk(accent), 'page-ink': settings.background ? readableInk(background) : palette.text }).filter(([name]) => name !== 'description')
+    Object.entries({ ...palette, accent, background, 'glass-accent': glassAccent.fill, 'glass-accent-ink': glassAccent.ink, 'glass-focus': glassFocus, 'accent-ink': readableInk(accent), 'page-ink': settings.background ? readableInk(background) : palette.text }).filter(([name]) => name !== 'description')
       .map(([name, value]) => [`--${name}`, value]),
   )
 }

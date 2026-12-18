@@ -1,4 +1,5 @@
 import { Check, RotateCcw } from 'lucide-react'
+import { feedback } from '../../services/telegram'
 import { isHex, themes } from '../../themes/themes'
 import { themeNames, type ThemeSettings } from '../../types/profile'
 
@@ -11,9 +12,9 @@ export function ThemePicker({ value, onChange, onReset }: {
       {themeNames.map((name) => {
         const theme = themes[name]
         return <label className="theme-choice" key={name}>
-          <input className="sr-only" type="radio" name="theme" value={name} checked={value.name === name} onChange={() => onChange({ name })} />
+          <input className="sr-only" type="radio" name="theme" value={name} checked={value.name === name} onChange={() => { feedback(); onChange({ name }) }} />
           <span className="theme-swatches"><i style={{ backgroundColor: theme.background }} /><i style={{ backgroundColor: theme.surface }} /><i style={{ backgroundColor: theme.accent }} />{value.name === name && <Check size={16} />}</span>
-          <strong>{name}</strong><small>{theme.description}</small>
+          <strong><span>{name}</span> <span className="theme-material">Glass</span></strong><small>{theme.description}</small>
         </label>
       })}
     </fieldset>

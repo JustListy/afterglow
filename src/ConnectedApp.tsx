@@ -1,3 +1,5 @@
+import { GlassActive } from './components/GlassActive'
+import { GlassLoading } from './components/GlassLoading'
 import { Wall } from './features/moments/Wall'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { AudioLines, Search, Settings, SlidersHorizontal, Sparkle, UserRound } from 'lucide-react'
@@ -42,9 +44,7 @@ function oldLocalProfile() {
 }
 
 function Waiting({ children }: { children: string }) {
-  return <section className="editor-card" aria-busy="true"><p role="status">{children}</p>
-    <div aria-hidden="true" className="loading-bars"><span /><span /><span /></div>
-  </section>
+  return <GlassLoading message={children} />
 }
 
 export function ConnectedApp() {
@@ -273,8 +273,8 @@ export function ConnectedApp() {
       return <a key={id} href={path} aria-current={profileSection === id ? 'page' : undefined} onClick={(event) => {
         if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
         event.preventDefault()
-        if (allowLeave()) route.open(path)
-      }}>{label}</a>
+        if (allowLeave()) { if (profileSection !== id) feedback(); route.open(path) }
+      }}>{profileSection === id && <GlassActive group="profile" />}{label}</a>
     })}
   </nav>
   const sharedMissing = snapshot ? false : !handle || publicState?.status === 'missing'
@@ -285,12 +285,13 @@ export function ConnectedApp() {
       <nav className={owner ? 'navigation connected-nav' : 'guest-nav'} aria-label="Основная навигация">
         {navigationItems.map(({ page: item, caption, icon: Icon }) => <a key={item} href={paths[item]}
           className={owner ? undefined : 'button secondary'} aria-current={!publicMode && page === item ? 'page' : undefined}
-          onClick={(event) => follow(event, item)}><Icon size={17} /><span>{caption}</span></a>)}
+          onClick={(event) => follow(event, item)}>{owner && !publicMode && page === item && <GlassActive group="main" />}<Icon size={17} /><span>{caption}</span></a>)}
       </nav>
     </div></header>
     <main className="site-main">
       {!online && <p className="public-banner" role="status">Нет подключения. Подключитесь к интернету, чтобы загрузить или сохранить данные.</p>}
-      <motion.div key={hash || page} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
+      <motion.div key={hash || page} initial={reducedMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+        transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 38, mass: .65 }}>
         {postRoute ? <Wall id={postId || 'invalid'} author={author} open={route.open} notify={setNotice} viewer={owner} />
           : publicMode ? <>
           {snapshot && <ProfilePage profile={snapshot} images={noImages} mode="public" />}
