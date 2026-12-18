@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Search } from 'lucide-react'
+import { GlassSkeleton } from '../components/GlassSkeleton'
 import { Artwork } from '../components/Artwork'
 import { Empty } from '../components/Empty'
 import { discover, signedImages, type SearchCard } from '../services/cloud'
@@ -43,7 +44,7 @@ export function DiscoverPage({ onProfile }: { onProfile: (handle: string) => voi
       <label className="field"><span>Имя или никнейм</span><input type="search" value={query} maxLength={41}
         onChange={(event) => { setQuery(event.target.value.replace(/^@/, '').slice(0, 40)); setPage(''); setResults(undefined); setError(''); setLoading(false) }} /></label>
       {term.length < 2 && <p className="muted">Введите хотя бы два символа.</p>}
-      {term.length >= 2 && (loading || (!results && !error)) && <p role="status" className="muted">Ищем профили…</p>}
+      {term.length >= 2 && (loading || (!results && !error)) && <div className="glass-search-loading"><p role="status" className="muted">Ищем профили…</p><GlassSkeleton /></div>}
       {error && <div role="alert"><p className="error-text">{error}</p><button className="text-button" onClick={() => setRetry((value) => value + 1)}>Повторить поиск</button></div>}
       {term.length >= 2 && results && !loading && !error && <>
         {!results.cards.length && <Empty title="Профили не найдены" />}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, AudioLines, CircleAlert, CircleCheck, SlidersHorizontal, Sparkle, UserRound } from 'lucide-react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { GlassActive } from './components/GlassActive'
 import { demoProfile } from './features/profile/defaults'
 import { ShareDialog } from './features/profile/ShareDialog'
 import { decodeSnapshot } from './features/profile/snapshot'
@@ -147,13 +148,13 @@ export function App() {
       <div className="site-header-inner">
         <a className="brand" aria-label="Afterglow — мой профиль" href={paths.home} onClick={(event) => follow(event, 'home')}><Sparkle size={26} fill="currentColor" /> <span>afterglow<span>.</span></span></a>
         {!publicMode ? <nav className="navigation" aria-label="Основная навигация">
-          {navigation.map(({ page: item, caption, icon: Icon }) => <a key={item} href={paths[item]} aria-current={item === page ? 'page' : undefined} onClick={(event) => follow(event, item)}><Icon size={19} /> <span>{caption}</span></a>)}
+          {navigation.map(({ page: item, caption, icon: Icon }) => <a key={item} href={paths[item]} aria-current={item === page ? 'page' : undefined} onClick={(event) => follow(event, item)}>{item === page && <GlassActive group="main" />}<Icon size={19} /> <span>{caption}</span></a>)}
         </nav> : <a className="button secondary" href={paths.home} onClick={(event) => follow(event, 'home')}><ArrowLeft size={16} /> Свой профиль</a>}
       </div>
     </header>
     <main className="site-main" id="content" tabIndex={-1} ref={heading}>
       {loaded.warning && !publicMode && <p className="public-banner" role="alert"><CircleAlert size={18} /> {loaded.warning}</p>}
-      <motion.div key={publicMode ? hash : page} initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}>
+      <motion.div key={publicMode ? hash : page} initial={reducedMotion ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 38, mass: .65 }}>
         {publicMode ? snapshot ? <ProfilePage mode="public" profile={snapshot} images={images} />
           : <section className="editor-card"><h1>Снимок не открылся</h1><p>Проверьте ссылку или попросите владельца профиля отправить её снова.</p><a className="button secondary" href={paths.home} onClick={(event) => follow(event, 'home')}>Мой профиль</a></section>
           : <>
